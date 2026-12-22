@@ -1,0 +1,8 @@
+{
+  "name": "khuc-xa",
+  "version": "0.1.0",
+  "description": "Three glassy themes with slow moving light, a cover-art theme panel and a usage row for Claude Code.",
+  "author": { "name": "Khúc Xạ" },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

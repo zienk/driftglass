@@ -1,0 +1,12 @@
+{
+  "name": "khuc-xa",
+  "description": "Khúc Xạ: glassy themes for Claude Code",
+  "owner": { "name": "Khúc Xạ" },
+  "plugins": [
+    {
+      "name": "khuc-xa",
+      "source": "./plugin",
+      "description": "Three glassy themes with slow moving light, a cover-art theme panel and a usage row for Claude Code."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+dist/
+preview.html
+node_modules/
+*.log
+.DS_Store
+.superpowers/
+# Written by Claude Code beside the mod while it is worked on.
+plugin/.claude-plugin/types/

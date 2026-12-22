@@ -1,0 +1,62 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+env:
+  # The Claude Code the mod is built against. Raise it together with plugin/hooks/make-colors.*
+  CLAUDE_VERSION: 2.1.354
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install -g @anthropic-ai/claude-code@${{ env.CLAUDE_VERSION }}
+      - run: claude plugin validate plugin
+      - run: claude plugin validate .
+      - run: claude plugin test plugin
+
+      - if: runner.os == 'Windows'
+        name: Build and test the Windows installer
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer/windows/build.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer/tests/windows.test.ps1 -Setup dist/KhucXa-Setup.exe -Claude (Get-Command claude.cmd).Source
+          exit $LASTEXITCODE
+      - if: runner.os != 'Windows'
+        name: Test the shell installer
+        run: KHUC_XA_CLAUDE="$(command -v claude)" sh installer/tests/unix.test.sh
+      - if: runner.os == 'Linux'
+        run: sh installer/unix/build-tar.sh
+      - if: runner.os == 'macOS'
+        name: Build the macOS installer and run what it carries
+        run: |
+          sh installer/macos/build-dmg.sh
+          mkdir -p /tmp/khuc-xa
+          hdiutil attach dist/KhucXa-Setup.dmg -mountpoint /tmp/khuc-xa -nobrowse
+          lipo "/tmp/khuc-xa/Khuc Xa Setup.app/Contents/MacOS/khuc-xa-setup" -verify_arch arm64 x86_64
+          sh -n "/tmp/khuc-xa/Khuc Xa Setup.app/Contents/Resources/setup.sh"
+          # Vietnamese reaches a dialog whole from an app opened in Finder, which has no locale set.
+          test "$(printf 'on run argv\nreturn (item 1 of argv) & " Khúc Xạ"\nend run\n' | env -i /usr/bin/osascript - 'Cài đặt')" = 'Cài đặt Khúc Xạ'
+          export CLAUDE_CONFIG_DIR="$RUNNER_TEMP/cfg" KHUC_XA_HOME="$RUNNER_TEMP/home"
+          sh "/tmp/khuc-xa/Khuc Xa Setup.app/Contents/Resources/install.sh"
+          claude plugin list --json | grep '"khuc-xa@khuc-xa"'
+          hdiutil detach /tmp/khuc-xa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: dist/*
+          if-no-files-found: error
